@@ -35,3 +35,4 @@
     - Mise à jour du nom du client
 - Vues client : login, dashboard, depot, retrait, transfert, historique
 - Routes client dans app/Config/Routes.php
+- Modification CSS avec palette unifiée via variable CSS

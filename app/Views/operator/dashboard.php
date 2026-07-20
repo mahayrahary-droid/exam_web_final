@@ -3,18 +3,21 @@
 <div class="operator-stat-cards">
     <div class="operator-stat-card primary">
         <div class="operator-stat-label">Clients actifs</div>
-        <div class="operator-stat-value"><?php echo $total_clients ?></div>
+        <div class="operator-stat-value">
+                <?php echo $total_clients ?>
+        </div>
     </div>
     <div class="operator-stat-card success">
         <div class="operator-stat-label">Solde total</div>
-        <div class="operator-stat-value"><?php echo number_format($total_balance, 0, ',', ' ') ?> Ar</div>
+        <div class="operator-stat-value">
+                <?php echo number_format($total_balance, 0, ',', ' ') ?> A
+            </a>
+        </div>
     </div>
     <div class="operator-stat-card info">
         <div class="operator-stat-label">Gains totaux</div>
         <div class="operator-stat-value">
-            <a href="<?= base_url('operator/gains') ?>" class="text-white text-decoration-none">
                 <?= number_format($total_gains, 0, ',', ' ') ?> Ar
-            </a>
         </div>
     </div>
 </div>
