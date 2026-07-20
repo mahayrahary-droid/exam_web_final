@@ -76,10 +76,11 @@ INSERT INTO fee_scales (operation_type_id, min_amount, max_amount, flat_fee) VAL
 (3, 500001, 9999999, 1000);
 
 INSERT INTO prefixes (code, label) VALUES
-('033', 'Orange Money'),
-('034', 'Orange Money'),
-('037', 'Airtel Money'),
-('038', 'Airtel Money');
+('032', 'Orange Money'),
+('033', 'Airtel Money'),
+('034', 'Mvola'),
+('037', 'Orange Money'),
+('038', 'Mvola');
 
 INSERT INTO clients (phone, name, balance) VALUES
 ('0331234567', 'Aina Rakoto', 500000),
