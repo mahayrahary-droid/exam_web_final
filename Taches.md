@@ -55,3 +55,7 @@
 
 - Mise à jour du formulaire de transfert client (indication préfixes internes/externes)
 - Adaptation de la logique de transfert dans `Client\Dashboard` pour les opérateurs externes
+- Option "Offrir les frais de retrait" lors d'un transfert (frais de retrait ajoutés au montant que reçoit le destinataire)
+- Transfert multiple : envoi d'un même montant divisé vers plusieurs destinataires (2-10)
+- Interface à choix unique entre envoi simple et envoi multiple dans la page transfert
+- Affichage dynamique des frais et montants sur le formulaire de transfert (JS)

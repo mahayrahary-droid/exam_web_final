@@ -11,7 +11,7 @@
             <div class="mb-3">
                 <label for="phone" class="form-label">Numéro de téléphone</label>
                 <input type="tel" class="form-control form-control-lg" id="phone" name="phone"
-                       placeholder="0331234567" pattern="[0-9]{10}" inputmode="numeric" required autofocus>
+                       placeholder="Ex: 0331234567" pattern="[0-9]{10}" inputmode="numeric" required autofocus>
                 <div class="form-text">Entrez votre numéro à 10 chiffres pour vous connecter.</div>
             </div>
             <button type="submit" class="btn btn-primary btn-lg w-100">

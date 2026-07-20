@@ -19,6 +19,7 @@ $routes->group('client', static function ($routes) {
     $routes->get('transfert', 'Client\Dashboard::transfert');
     $routes->post('transfertDo', 'Client\Dashboard::doTransfert');
     $routes->get('historique', 'Client\Dashboard::historique');
+    $routes->post('transfertMultipleDo', 'Client\Dashboard::doTransfertMultiple');
     $routes->post('updateName', 'Client\Dashboard::updateName');
 });
 

@@ -160,6 +160,7 @@ class Dashboard extends BaseController
 
         $destPhone = $this->request->getPost('destinataire');
         $amount = (float) $this->request->getPost('amount');
+        $includeFee = (bool) $this->request->getPost('include_fee');
         $senderId = session('client_id');
 
         if ($destPhone === session('client_phone')) {
@@ -199,14 +200,21 @@ class Dashboard extends BaseController
             return redirect()->back()->with('error', 'Le destinataire a un compte désactivé.');
         }
 
-        $total = $amount + $fee;
+        if ($includeFee) {
+            $retraitFee = $this->calculateFeeForRetrait($amount);
+            $amountSent = $amount + $retraitFee;
+            $total = $amount + $fee + $retraitFee;
+        } else {
+            $amountSent = $amount;
+            $total = $amount + $fee;
+        }
 
         if ($sender->balance < $total) {
             return redirect()->back()->with('error', "Solde insuffisant. Vous avez besoin de {$total} Ar.");
         }
 
         $newSenderBalance = $sender->balance - $total;
-        $newDestBalance = $destClient->balance + $amount;
+        $newDestBalance = $destClient->balance + $amountSent;
 
         $clientModel->update($sender->id, ['balance' => $newSenderBalance]);
         $clientModel->update($destClient->id, ['balance' => $newDestBalance]);
@@ -223,7 +231,7 @@ class Dashboard extends BaseController
             'recipient_phone'   => $destPhone,
             'is_external'       => 0,
             'reference'         => $ref,
-            'description'       => 'Transfert vers ' . $destPhone,
+            'description'       => 'Transfert vers ' . $destPhone . ($includeFee ? ' (frais de retrait inclus)' : ''),
             'direction'         => 'debit',
         ]);
 
@@ -231,17 +239,21 @@ class Dashboard extends BaseController
         $txModel->save([
             'client_id'         => $destClient->id,
             'operation_type_id' => $transfertType->id,
-            'amount'            => $amount,
+            'amount'            => $amountSent,
             'fee'               => 0,
             'commission'        => 0,
             'recipient_phone'   => session('client_phone'),
             'is_external'       => 0,
             'reference'         => $ref2,
-            'description'       => 'Transfert de ' . session('client_phone'),
+            'description'       => 'Transfert de ' . session('client_phone') . ($includeFee ? ' (frais de retrait inclus)' : ''),
             'direction'         => 'credit',
         ]);
 
-        return redirect()->to('client/dashboard')->with('success', "Transfert de {$amount} Ar vers {$destPhone} effectué (frais: {$fee} Ar).");
+        $msg = "Transfert de {$amount} Ar vers {$destPhone} effectué (frais de transfert: {$fee} Ar).";
+        if ($includeFee) {
+            $msg .= " Frais de retrait offerts: {$retraitFee} Ar. Destinataire reçoit {$amountSent} Ar.";
+        }
+        return redirect()->to('client/dashboard')->with('success', $msg);
     }
 
     private function processExternalTransfer($sender, string $destPhone, float $amount, float $fee, $transfertType, ClientModel $clientModel)
@@ -280,6 +292,172 @@ class Dashboard extends BaseController
             'success',
             "Transfert de {$amount} Ar vers {$destPhone} (autre opérateur) effectué. Frais: {$fee} Ar, commission: {$commission} Ar. Montant à remettre: {$amountToSend} Ar."
         );
+    }
+
+    public function doTransfertMultiple()
+    {
+        if ($redirect = $this->requireAuth()) return $redirect;
+        $this->updateClientName();
+
+        $rules = [
+            'num_recipients' => 'required|numeric|greater_than[1]|less_than[11]',
+            'total_amount'   => 'required|numeric|greater_than[0]',
+            'recipients'     => 'required',
+        ];
+
+        if (!$this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+            return redirect()->back()->with('error', reset($errors));
+        }
+
+        $numRecipients = (int) $this->request->getPost('num_recipients');
+        $totalAmount = (float) $this->request->getPost('total_amount');
+        $recipients = $this->request->getPost('recipients');
+        $includeFee = (bool) $this->request->getPost('include_fee');
+
+        if (count($recipients) !== $numRecipients) {
+            return redirect()->back()->with('error', 'Le nombre de destinataires ne correspond pas.');
+        }
+
+        foreach ($recipients as $phone) {
+            if (!preg_match('/^[0-9]{10}$/', $phone)) {
+                return redirect()->back()->with('error', 'Numéro invalide: ' . $phone);
+            }
+        }
+
+        $senderId = session('client_id');
+        $clientModel = new ClientModel();
+        $sender = $clientModel->find($senderId);
+
+        $operationTypeModel = new OperationTypeModel();
+        $transfertType = $operationTypeModel->where('code', 'transfer')->first();
+
+        if (!$transfertType) {
+            return redirect()->back()->with('error', 'Type d\'opération transfert introuvable.');
+        }
+
+        $prefixModel = new PrefixModel();
+        $amountPerRecipient = $totalAmount / $numRecipients;
+
+        $totalFeeAll = 0;
+        $totalCommissionAll = 0;
+        $totalDeducted = 0;
+        $internalCount = 0;
+        $externalCount = 0;
+        $results = [];
+
+        foreach ($recipients as $phone) {
+            $destPrefixType = $prefixModel->getPrefixTypeForPhone($phone);
+            if ($destPrefixType === null) {
+                return redirect()->back()->with('error', "Le numéro {$phone} ne correspond à aucun préfixe actif.");
+            }
+
+            if ($destPrefixType === 'other') {
+                $settingModel = new SettingModel();
+                $percent = $settingModel->getExternalTransferCommissionPercent();
+                $commission = round($amountPerRecipient * $percent / 100, 2);
+                $fee = $this->calculateFee($transfertType->id, $amountPerRecipient);
+                $amountDeducted = $amountPerRecipient + $fee;
+
+                $totalFeeAll += $fee;
+                $totalCommissionAll += $commission;
+                $totalDeducted += $amountDeducted;
+                $externalCount++;
+                $results[] = [
+                    'phone' => $phone,
+                    'type' => 'external',
+                    'amount' => $amountPerRecipient,
+                    'fee' => $fee,
+                    'commission' => $commission,
+                    'deducted' => $amountDeducted,
+                    'amountToSend' => $amountPerRecipient + $commission,
+                ];
+            } else {
+                $destClient = $clientModel->findByPhone($phone);
+                if (!$destClient) {
+                    return redirect()->back()->with('error', "Destinataire {$phone} introuvable. Ce numéro n'est pas enregistré.");
+                }
+                if (!$destClient->is_active) {
+                    return redirect()->back()->with('error', "Le destinataire {$phone} a un compte désactivé.");
+                }
+
+                $fee = $this->calculateFee($transfertType->id, $amountPerRecipient);
+                $totalFeeAll += $fee;
+
+                if ($includeFee) {
+                    $retraitFee = $this->calculateFeeForRetrait($amountPerRecipient);
+                    $amountSent = $amountPerRecipient + $retraitFee;
+                    $amountDeducted = $amountPerRecipient + $fee + $retraitFee;
+                } else {
+                    $amountSent = $amountPerRecipient;
+                    $amountDeducted = $amountPerRecipient + $fee;
+                }
+
+                $totalDeducted += $amountDeducted;
+                $internalCount++;
+                $results[] = [
+                    'phone' => $phone,
+                    'type' => 'internal',
+                    'amount' => $amountSent,
+                    'fee' => $fee,
+                    'commission' => 0,
+                    'deducted' => $amountDeducted,
+                    'destClient' => $destClient,
+                ];
+            }
+        }
+
+        if ($sender->balance < $totalDeducted) {
+            return redirect()->back()->with('error', "Solde insuffisant. Vous avez besoin de {$totalDeducted} Ar.");
+        }
+
+        $newSenderBalance = $sender->balance - $totalDeducted;
+        $clientModel->update($sender->id, ['balance' => $newSenderBalance]);
+
+        $txModel = new TransactionModel();
+
+        foreach ($results as $r) {
+            $ref = uniqid('TRF-M-');
+
+            $txModel->save([
+                'client_id'         => $sender->id,
+                'operation_type_id' => $transfertType->id,
+                'amount'            => $r['amount'],
+                'fee'               => $r['fee'],
+                'commission'        => $r['commission'],
+                'recipient_phone'   => $r['phone'],
+                'is_external'       => $r['type'] === 'external' ? 1 : 0,
+                'reference'         => $ref,
+                'description'       => 'Transfert multiple vers ' . $r['phone'] . ($includeFee ? ' (frais inclus)' : ''),
+                'direction'         => 'debit',
+            ]);
+
+            if ($r['type'] === 'internal') {
+                $ref2 = uniqid('TRF-M-');
+                $dc = $r['destClient'];
+                $newDestBalance = $dc->balance + $r['amount'];
+                $clientModel->update($dc->id, ['balance' => $newDestBalance]);
+
+                $txModel->save([
+                    'client_id'         => $dc->id,
+                    'operation_type_id' => $transfertType->id,
+                    'amount'            => $r['amount'],
+                    'fee'               => 0,
+                    'commission'        => 0,
+                    'recipient_phone'   => session('client_phone'),
+                    'is_external'       => 0,
+                    'reference'         => $ref2,
+                    'description'       => 'Transfert multiple de ' . session('client_phone'),
+                    'direction'         => 'credit',
+                ]);
+            }
+        }
+
+        $msg = "Transfert multiple effectué vers {$numRecipients} destinataire(s). Total débité: {$totalDeducted} Ar.";
+        if ($totalFeeAll > 0) $msg .= " Frais totaux: {$totalFeeAll} Ar.";
+        if ($totalCommissionAll > 0) $msg .= " Commissions totales: {$totalCommissionAll} Ar.";
+
+        return redirect()->to('client/dashboard')->with('success', $msg);
     }
 
     public function historique()
@@ -321,6 +499,16 @@ class Dashboard extends BaseController
             ->first();
 
         return $fee ? (float) $fee->flat_fee : 0;
+    }
+
+    private function calculateFeeForRetrait(float $amount): float
+    {
+        $operationTypeModel = new \App\Models\OperationTypeModel();
+        $retraitType = $operationTypeModel->where('code', 'withdrawal')->first();
+        if (!$retraitType) {
+            return 0;
+        }
+        return $this->calculateFee($retraitType->id, $amount);
     }
 
     private function updateClientName(): void

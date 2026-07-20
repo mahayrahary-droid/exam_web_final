@@ -12,7 +12,7 @@
             <div class="mb-3">
                 <label for="amount" class="form-label">Montant du retrait (Ar)</label>
                 <input type="number" class="form-control form-control-lg" id="amount" name="amount"
-                       min="100" step="100" placeholder="1000" required>
+                       min="100" step="100" placeholder="Ex: 1000" required>
             </div>
             <button type="submit" class="btn btn-lg w-100" style="background:var(--color-danger);color:#fff;border:none;">
                 <i class="bi bi-dash-lg me-1"></i> Retirer
