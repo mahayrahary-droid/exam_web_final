@@ -36,3 +36,22 @@
 - Vues client : login, dashboard, depot, retrait, transfert, historique
 - Routes client dans app/Config/Routes.php
 - Modification CSS avec palette unifiée via variable CSS
+
+## Version 2 (tag v2)
+
+### ETU004128
+
+- Distinction des préfixes : type `own` (033, 037 — notre opérateur) et `other` (034, 038 — autres opérateurs)
+- Table `settings` et modèle `SettingModel` pour la configuration de la commission % sur transferts externes
+- Colonnes `commission`, `recipient_phone`, `is_external` sur la table `transactions`
+- Connexion client limitée aux préfixes de notre opérateur (033, 037)
+- Transferts internes (033/037) et transferts vers autres opérateurs (034/038) avec calcul de commission
+- Page barèmes : configuration du pourcentage de commission inter-opérateurs
+- Page gains : séparation gains opérateur / autres opérateurs (frais + commissions)
+- Situation des montants à envoyer vers les autres opérateurs (par préfixe)
+- Mise à jour de `base.sql` et `DatabaseSeeder`
+
+### ETU003923
+
+- Mise à jour du formulaire de transfert client (indication préfixes internes/externes)
+- Adaptation de la logique de transfert dans `Client\Dashboard` pour les opérateurs externes

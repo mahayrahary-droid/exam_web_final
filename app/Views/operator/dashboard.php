@@ -10,8 +10,7 @@
     <div class="operator-stat-card success">
         <div class="operator-stat-label">Solde total</div>
         <div class="operator-stat-value">
-                <?php echo number_format($total_balance, 0, ',', ' ') ?> A
-            </a>
+                <?php echo number_format($total_balance, 0, ',', ' ') ?> Ar
         </div>
     </div>
     <div class="operator-stat-card info">

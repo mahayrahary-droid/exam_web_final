@@ -10,7 +10,7 @@ class Prefixes extends BaseController
     public function index()
     {
         $model = new PrefixModel();
-        $data['prefixes'] = $model->orderBy('code')->findAll();
+        $data['prefixes'] = $model->orderBy('type')->orderBy('code')->findAll();
         $data['title'] = 'Gestion des préfixes';
 
         return view('operator/prefixes', $data);
@@ -21,6 +21,7 @@ class Prefixes extends BaseController
         $rules = [
             'code' => 'required|exact_length[3]|is_unique[prefixes.code]',
             'label' => 'required|max_length[255]',
+            'type' => 'required|in_list[own,other]',
         ];
 
         if (!$this->validate($rules)) {
@@ -31,6 +32,7 @@ class Prefixes extends BaseController
         $model->save([
             'code' => $this->request->getPost('code'),
             'label' => $this->request->getPost('label'),
+            'type' => $this->request->getPost('type'),
         ]);
 
         return redirect()->back()->with('success', 'Préfixe créé');
@@ -43,6 +45,7 @@ class Prefixes extends BaseController
 
         $rules = [
             'label' => 'required|max_length[255]',
+            'type' => 'required|in_list[own,other]',
         ];
 
         if ($this->request->getPost('code') !== $prefix->code) {
@@ -58,6 +61,7 @@ class Prefixes extends BaseController
         $model->update($id, [
             'code'  => $this->request->getPost('code'),
             'label' => $this->request->getPost('label'),
+            'type'  => $this->request->getPost('type'),
         ]);
 
         return redirect()->back()->with('success', 'Préfixe mis à jour');

@@ -33,11 +33,18 @@
                     </span>
                 </td>
                 <td>
-                    <form action="<?= base_url('operator/clients/toggle/' . $c->id) ?>" method="post">
-                        <button class="btn btn-sm btn-outline-<?= $c->is_active ? 'warning' : 'success' ?>">
-                            <i class="bi <?= $c->is_active ? 'bi-pause-circle' : 'bi-play-circle' ?> me-1"></i><?= $c->is_active ? 'Suspendre' : 'Activer' ?>
-                        </button>
-                    </form>
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                        <form action="<?= base_url('operator/clients/toggle/' . $c->id) ?>" method="post" class="d-inline">
+                            <button class="btn btn-sm btn-outline-<?= $c->is_active ? 'warning' : 'success' ?>">
+                                <i class="bi <?= $c->is_active ? 'bi-pause-circle' : 'bi-play-circle' ?> me-1"></i><?= $c->is_active ? 'Suspendre' : 'Activer' ?>
+                            </button>
+                        </form>
+                        <form action="<?= base_url('operator/clients/delete/' . $c->id) ?>" method="post" class="d-inline" onsubmit="return confirm('Supprimer le client <?= esc($c->phone) ?> et tout son historique ?')">
+                            <button class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash me-1"></i>Supprimer
+                            </button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             <?php endforeach ?>

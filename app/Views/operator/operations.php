@@ -4,6 +4,30 @@
     <h2 class="operator-page-title"><i class="bi bi-cash-stack me-1"></i> Barèmes des frais</h2>
 </div>
 
+<div class="operator-table-card mb-4">
+    <div class="card-header">
+        <strong><i class="bi bi-percent me-1"></i> Commission transferts vers autres opérateurs</strong>
+    </div>
+    <div class="card-body">
+        <form action="<?= base_url('operator/operations/updateCommission') ?>" method="post" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Pourcentage de commission (%)</label>
+                <div class="input-group">
+                    <input type="number" name="external_transfer_commission_percent" class="form-control"
+                           value="<?= esc($external_commission_percent) ?>" min="0" max="100" step="0.01" required>
+                    <span class="input-group-text">%</span>
+                </div>
+                <small class="text-muted">Appliqué sur le montant transféré vers les préfixes 034, 038, etc.</small>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-accent">
+                    <i class="bi bi-check-lg me-1"></i> Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <?php foreach ($operation_types as $op): ?>
 <div class="operator-table-card mb-4">
     <div class="card-header">

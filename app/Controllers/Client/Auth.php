@@ -27,10 +27,10 @@ class Auth extends BaseController
         }
 
         $prefixModel = new PrefixModel();
-        $prefixCodes = $prefixModel->where('is_active', 1)->findColumn('code');
+        $prefixCodes = $prefixModel->where('is_active', 1)->where('type', 'own')->findColumn('code');
 
         if (!$prefixCodes) {
-            return redirect()->back()->with('error', 'Aucun préfixe actif disponible.');
+            return redirect()->back()->with('error', 'Aucun préfixe de notre opérateur actif.');
         }
 
         $prefix = substr($phone, 0, 3);
@@ -43,7 +43,7 @@ class Auth extends BaseController
         }
 
         if (!$valid) {
-            return redirect()->back()->with('error', 'Ce numéro ne correspond à aucun opérateur actif.');
+            return redirect()->back()->with('error', 'Ce numéro ne correspond pas à notre opérateur (préfixes 033 ou 037).');
         }
 
         $clientModel = new ClientModel();

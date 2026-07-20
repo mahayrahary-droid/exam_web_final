@@ -7,12 +7,13 @@
             <i class="bi bi-send" style="font-size:1.8rem;color:var(--color-info);display:block;margin-bottom:0.35rem;"></i>
             Transfert d'argent
         </div>
-        <p class="client-form-subtitle">Des frais peuvent s'appliquer</p>
+        <p class="client-form-subtitle">Vers notre opérateur (033, 037) ou autres opérateurs (034, 038). Des frais s'appliquent ; une commission % est prélevée pour les transferts externes.</p>
         <form action="<?= base_url('client/transfertDo') ?>" method="post">
             <div class="mb-3">
                 <label for="destinataire" class="form-label">Numéro du destinataire</label>
                 <input type="tel" class="form-control form-control-lg" id="destinataire" name="destinataire"
-                       placeholder="0331234567" pattern="[0-9]{10}" inputmode="numeric" required>
+                       placeholder="0331234567 ou 0341234567" pattern="[0-9]{10}" inputmode="numeric" required>
+                <small class="text-muted">033/037 = interne · 034/038 = autre opérateur</small>
             </div>
             <div class="mb-3">
                 <label for="amount" class="form-label">Montant à transférer (Ar)</label>

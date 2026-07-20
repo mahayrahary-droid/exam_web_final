@@ -33,8 +33,10 @@ $routes->group('operator', static function ($routes) {
     $routes->post('operations/updateFee/(:num)', 'Operator\Operations::updateFee/$1');
     $routes->post('operations/deleteFee/(:num)', 'Operator\Operations::deleteFee/$1');
     $routes->post('operations/addFee/(:num)', 'Operator\Operations::addFee/$1');
+    $routes->post('operations/updateCommission', 'Operator\Operations::updateCommission');
     $routes->get('gains', 'Operator\Gains::index');
     $routes->get('clients', 'Operator\Clients::index');
     $routes->post('clients/create', 'Operator\Clients::create');
     $routes->post('clients/toggle/(:num)', 'Operator\Clients::toggle/$1');
+    $routes->post('clients/delete/(:num)', 'Operator\Clients::delete/$1');
 });

@@ -6,6 +6,8 @@ use App\Controllers\BaseController;
 use App\Models\ClientModel;
 use App\Models\TransactionModel;
 use App\Models\OperationTypeModel;
+use App\Models\PrefixModel;
+use App\Models\SettingModel;
 
 class Dashboard extends BaseController
 {
@@ -164,8 +166,29 @@ class Dashboard extends BaseController
             return redirect()->back()->with('error', 'Vous ne pouvez pas faire un transfert vers votre propre compte.');
         }
 
+        $prefixModel = new PrefixModel();
+        $destPrefixType = $prefixModel->getPrefixTypeForPhone($destPhone);
+
+        if ($destPrefixType === null) {
+            return redirect()->back()->with('error', 'Le numéro destinataire ne correspond à aucun préfixe actif.');
+        }
+
         $clientModel = new ClientModel();
         $sender = $clientModel->find($senderId);
+
+        $operationTypeModel = new OperationTypeModel();
+        $transfertType = $operationTypeModel->where('code', 'transfer')->first();
+
+        if (!$transfertType) {
+            return redirect()->back()->with('error', 'Type d\'opération transfert introuvable.');
+        }
+
+        $fee = $this->calculateFee($transfertType->id, $amount);
+
+        if ($destPrefixType === 'other') {
+            return $this->processExternalTransfer($sender, $destPhone, $amount, $fee, $transfertType, $clientModel);
+        }
+
         $destClient = $clientModel->findByPhone($destPhone);
 
         if (!$destClient) {
@@ -176,14 +199,6 @@ class Dashboard extends BaseController
             return redirect()->back()->with('error', 'Le destinataire a un compte désactivé.');
         }
 
-        $operationTypeModel = new OperationTypeModel();
-        $transfertType = $operationTypeModel->where('code', 'transfer')->first();
-
-        if (!$transfertType) {
-            return redirect()->back()->with('error', 'Type d\'opération transfert introuvable.');
-        }
-
-        $fee = $this->calculateFee($transfertType->id, $amount);
         $total = $amount + $fee;
 
         if ($sender->balance < $total) {
@@ -204,6 +219,9 @@ class Dashboard extends BaseController
             'operation_type_id' => $transfertType->id,
             'amount'            => $amount,
             'fee'               => $fee,
+            'commission'        => 0,
+            'recipient_phone'   => $destPhone,
+            'is_external'       => 0,
             'reference'         => $ref,
             'description'       => 'Transfert vers ' . $destPhone,
             'direction'         => 'debit',
@@ -215,12 +233,53 @@ class Dashboard extends BaseController
             'operation_type_id' => $transfertType->id,
             'amount'            => $amount,
             'fee'               => 0,
+            'commission'        => 0,
+            'recipient_phone'   => session('client_phone'),
+            'is_external'       => 0,
             'reference'         => $ref2,
             'description'       => 'Transfert de ' . session('client_phone'),
             'direction'         => 'credit',
         ]);
 
         return redirect()->to('client/dashboard')->with('success', "Transfert de {$amount} Ar vers {$destPhone} effectué (frais: {$fee} Ar).");
+    }
+
+    private function processExternalTransfer($sender, string $destPhone, float $amount, float $fee, $transfertType, ClientModel $clientModel)
+    {
+        $settingModel = new SettingModel();
+        $percent = $settingModel->getExternalTransferCommissionPercent();
+        $commission = round($amount * $percent / 100, 2);
+        $total = $amount + $fee;
+
+        if ($sender->balance < $total) {
+            return redirect()->back()->with('error', "Solde insuffisant. Vous avez besoin de {$total} Ar (montant: {$amount} Ar + frais: {$fee} Ar).");
+        }
+
+        $newSenderBalance = $sender->balance - $total;
+        $clientModel->update($sender->id, ['balance' => $newSenderBalance]);
+
+        $amountToSend = $amount + $commission;
+
+        $txModel = new TransactionModel();
+        $ref = uniqid('TRF-EXT-');
+
+        $txModel->save([
+            'client_id'         => $sender->id,
+            'operation_type_id' => $transfertType->id,
+            'amount'            => $amount,
+            'fee'               => $fee,
+            'commission'        => $commission,
+            'recipient_phone'   => $destPhone,
+            'is_external'       => 1,
+            'reference'         => $ref,
+            'description'       => 'Transfert vers autre opérateur ' . $destPhone,
+            'direction'         => 'debit',
+        ]);
+
+        return redirect()->to('client/dashboard')->with(
+            'success',
+            "Transfert de {$amount} Ar vers {$destPhone} (autre opérateur) effectué. Frais: {$fee} Ar, commission: {$commission} Ar. Montant à remettre: {$amountToSend} Ar."
+        );
     }
 
     public function historique()

@@ -5,6 +5,7 @@ namespace App\Controllers\Operator;
 use App\Controllers\BaseController;
 use App\Models\OperationTypeModel;
 use App\Models\FeeScaleModel;
+use App\Models\SettingModel;
 
 class Operations extends BaseController
 {
@@ -24,6 +25,9 @@ class Operations extends BaseController
 
         $data['operation_types'] = $opTypes;
         $data['fees_by_op'] = $feesByOp;
+
+        $settingModel = new SettingModel();
+        $data['external_commission_percent'] = $settingModel->getExternalTransferCommissionPercent();
         $data['title'] = 'Barèmes des frais';
 
         return view('operator/operations', $data);
@@ -138,5 +142,24 @@ class Operations extends BaseController
         $feeModel->delete($feeId);
 
         return redirect()->back()->with('success', 'Barème supprimé');
+    }
+
+    public function updateCommission()
+    {
+        $rules = [
+            'external_transfer_commission_percent' => 'required|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->with('errors', $this->validator->getErrors());
+        }
+
+        $settingModel = new SettingModel();
+        $settingModel->setValue(
+            'external_transfer_commission_percent',
+            (string) $this->request->getPost('external_transfer_commission_percent')
+        );
+
+        return redirect()->back()->with('success', 'Commission pour transferts vers autres opérateurs mise à jour');
     }
 }

@@ -10,10 +10,16 @@ class Gains extends BaseController
 {
     public function index()
     {
-        $clientModel = new ClientModel();
         $transactionModel = new TransactionModel();
 
-        $data['gains'] = $clientModel->getGains();
+        $gainsByScope = $transactionModel->getGainsByScope();
+        $settlements = $transactionModel->getAmountsToSendByRecipient();
+
+        $data['gains_internal'] = $gainsByScope['internal'];
+        $data['gains_external_fees'] = $gainsByScope['external_fees'];
+        $data['gains_external_commission'] = $gainsByScope['external_commission'];
+        $data['gains_external_total'] = $gainsByScope['external_total'];
+        $data['settlements'] = $settlements;
         $data['total_gains'] = $transactionModel->totalGains();
         $recent = $transactionModel->orderBy('created_at', 'DESC')->limit(50)->findAll();
 

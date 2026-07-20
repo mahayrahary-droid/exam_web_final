@@ -53,4 +53,21 @@ class Clients extends BaseController
 
         return redirect()->back()->with('success', 'Statut du client changé');
     }
+
+    public function delete(int $id)
+    {
+        $model = new ClientModel();
+        $client = $model->find($id);
+
+        if (!$client) {
+            return redirect()->back()->with('error', 'Client introuvable.');
+        }
+
+        $txModel = new TransactionModel();
+        $txModel->where('client_id', $id)->delete();
+
+        $model->delete($id);
+
+        return redirect()->back()->with('success', 'Client ' . $client->phone . ' supprimé');
+    }
 }
