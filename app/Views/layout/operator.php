@@ -4,40 +4,72 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($title ?? 'Opérateur') ?> | Mobile Money</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?= base_url('vendor/bootstrap-icons/css/bootstrap-icons.min.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('vendor/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet">
+    <link href="<?= base_url('css/style.css') ?>" rel="stylesheet">
 </head>
-<body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container">
-        <a class="navbar-brand" href="<?= base_url('operator/dashboard') ?>">Mobile Money</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav">
-                <li class="nav-item"><a class="nav-link" href="<?= base_url('operator/prefixes') ?>">Préfixes</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= base_url('operator/operations') ?>">Barèmes</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= base_url('operator/gains') ?>">Gains</a></li>
-                <li class="nav-item"><a class="nav-link" href="<?= base_url('operator/clients') ?>">Clients</a></li>
-            </ul>
-        </div>
+<body class="operator-layout">
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<aside class="operator-sidebar" id="sidebar">
+    <a class="sidebar-brand" href="<?= base_url('operator/dashboard') ?>">
+        <i class="bi bi-phone"></i> Mobile Money
+    </a>
+    <?php $uri = uri_string(); ?>
+    <nav class="sidebar-nav">
+        <a class="sidebar-nav-link <?= ($uri === '' || $uri === '/' || str_contains($uri, 'operator/dashboard')) ? 'active' : '' ?>" href="<?= base_url('operator/dashboard') ?>">
+            <i class="bi bi-speedometer2"></i> Tableau de bord
+        </a>
+        <a class="sidebar-nav-link <?= str_contains($uri, 'operator/prefixes') ? 'active' : '' ?>" href="<?= base_url('operator/prefixes') ?>">
+            <i class="bi bi-telephone-forward"></i> Préfixes
+        </a>
+        <a class="sidebar-nav-link <?= str_contains($uri, 'operator/operations') ? 'active' : '' ?>" href="<?= base_url('operator/operations') ?>">
+            <i class="bi bi-cash-stack"></i> Barèmes de frais
+        </a>
+        <a class="sidebar-nav-link <?= str_contains($uri, 'operator/clients') ? 'active' : '' ?>" href="<?= base_url('operator/clients') ?>">
+            <i class="bi bi-people"></i> Comptes clients
+        </a>
+        <a class="sidebar-nav-link <?= str_contains($uri, 'operator/gains') ? 'active' : '' ?>" href="<?= base_url('operator/gains') ?>">
+            <i class="bi bi-graph-up-arrow"></i> Gains
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        Mobile Money Operator Panel
     </div>
-</nav>
-<div class="container">
-    <?php if (session('success')): ?>
-        <div class="alert alert-success alert-dismissible fade show"><?= session('success') ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-    <?php endif ?>
-    <?php if (session('errors')): ?>
-        <div class="alert alert-danger alert-dismissible fade show">
-            <ul class="mb-0"><?php foreach (session('errors') as $e): ?><li><?= esc($e) ?></li><?php endforeach ?></ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <?php endif ?>
-    <?= $this->renderSection('content') ?>
-</div>
-<footer class="text-center text-muted mt-5 py-3 border-top">
-    <small>Mobile Money Operator Panel &mdash; CodeIgniter 4</small>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</aside>
+
+<main class="operator-main">
+    <div class="operator-topbar">
+        <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">
+            <i class="bi bi-list"></i>
+        </button>
+        <h1 class="operator-topbar-title"><?= esc($title ?? 'Opérateur') ?></h1>
+        <div></div>
+    </div>
+
+    <div class="operator-content">
+        <?php if (session('success')): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-1"></i><?= session('success') ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif ?>
+        <?php if (session('errors')): ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                <ul class="mb-0 mt-1"><?php foreach (session('errors') as $e): ?><li><?= esc($e) ?></li><?php endforeach ?></ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif ?>
+        <?= $this->renderSection('content') ?>
+    </div>
+</main>
+
+<script src="<?= base_url('vendor/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
+<script>
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('show');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+</script>
 </body>
 </html>

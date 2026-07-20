@@ -3,11 +3,24 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->setDefaultController('Operator\Dashboard');
-$routes->setDefaultMethod('index');
-$routes->setDefaultNamespace('App\Controllers');
+$routes->get('/', static function () {
+    return view('home');
+});
 
-$routes->get('/', 'Operator\Dashboard::index');
+$routes->group('client', static function ($routes) {
+    $routes->get('login', 'Client\Auth::login');
+    $routes->post('authenticate', 'Client\Auth::authenticate');
+    $routes->get('logout', 'Client\Auth::logout');
+    $routes->get('dashboard', 'Client\Dashboard::index');
+    $routes->get('depot', 'Client\Dashboard::depot');
+    $routes->post('depotDo', 'Client\Dashboard::doDepot');
+    $routes->get('retrait', 'Client\Dashboard::retrait');
+    $routes->post('retraitDo', 'Client\Dashboard::doRetrait');
+    $routes->get('transfert', 'Client\Dashboard::transfert');
+    $routes->post('transfertDo', 'Client\Dashboard::doTransfert');
+    $routes->get('historique', 'Client\Dashboard::historique');
+    $routes->post('updateName', 'Client\Dashboard::updateName');
+});
 
 $routes->group('operator', static function ($routes) {
     $routes->get('dashboard', 'Operator\Dashboard::index');
