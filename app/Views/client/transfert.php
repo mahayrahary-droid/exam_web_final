@@ -89,6 +89,7 @@
 </div>
 
 <script>
+    const promotionPercent = <?= (new \App\Models\SettingModel()) -> getInternalTransferFeePromotionPercent()?>;
 function toggleMode() {
     var simple = document.getElementById('mode-simple').checked;
     document.getElementById('form-simple').classList.toggle('d-none', !simple);
@@ -105,18 +106,31 @@ const feeTiers = {
     ]
 };
 
-function getFee(amount) {
+function getFee(amount, applyPromotion = false) {
+    let fee = 0;
     for (const tier of feeTiers.default) {
         if (amount >= tier.min && (tier.max === null || amount <= tier.max)) {
-            return tier.fee;
+            fee = tier.fee;
+            break;
         }
     }
-    return 0;
+    if (applyPromotion && promotionPercent > 0) {
+        fee = Math.round(fee * (1 - promotionPercent / 100)*100) / 100;
+    }
+    return fee;
 }
+
+document.getElementById('destinataire').addEventListener('input', function() {
+    const phone = this.value;
+    const isInternal = phone.startsWith('033') || phone.startsWith('037');
+    updateFeeDisplay(isInternal);
+});
 
 function updateFeeDisplay() {
     const amountInput = document.getElementById('amount');
     const includeFee = document.getElementById('include_fee').checked;
+    const transferFee = getFee(amount, isInternal);
+    const retraitFee = getFee(amount, false);
     const feeDisplay = document.getElementById('fee-display');
     const feeText = document.getElementById('fee-text');
     

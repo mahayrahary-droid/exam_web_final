@@ -1,0 +1,2 @@
+promotion lors du transfert vers meme operateur  (configurer dans la base)
+bonus : page modification 

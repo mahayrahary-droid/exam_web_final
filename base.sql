@@ -113,3 +113,6 @@ INSERT INTO transactions (client_id, operation_type_id, amount, fee, commission,
 (3, 1, 15000, 0, 0, NULL, 0, 'DEP-003', 'reception', 'credit'),
 (1, 2, 50000, 200, 0, NULL, 0, 'WIT-002', 'retrait', 'debit'),
 (1, 3, 20000, 100, 400, '0349988776', 1, 'TRF-EXT-001', 'Transfert vers autre opérateur', 'debit');
+
+INSERT INTO settings (key, value) VALUES
+('internal_transfer_fee_promotion_percent', '0');

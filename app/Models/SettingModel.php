@@ -36,4 +36,9 @@ class SettingModel extends Model
     {
         return (float) ($this->getValue('external_transfer_commission_percent', '0') ?: 0);
     }
+
+    public function getInternalTransferFeePromotionPercent(): float
+    {
+        return(float) ($this->getValue('internal_tranfer_fee_promotion_percent', '0') ?: 0);
+    }
 }

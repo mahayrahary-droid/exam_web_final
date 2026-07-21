@@ -186,6 +186,14 @@ class Dashboard extends BaseController
 
         $fee = $this->calculateFee($transfertType->id, $amount);
 
+        if ($destPrefixType == 'own') {
+            $settingModel = new SettingModel();
+            $promotionPercent = $settingModel->getInternalTransferFeePromotionPercent();
+            if ($promotionPercent > 0) {
+                $fee = round($fee * (1 - $promotionPercent / 100), 2);
+            }
+        }
+
         if ($destPrefixType === 'other') {
             return $this->processExternalTransfer($sender, $destPhone, $amount, $fee, $transfertType, $clientModel);
         }
@@ -357,7 +365,15 @@ class Dashboard extends BaseController
                 $percent = $settingModel->getExternalTransferCommissionPercent();
                 $commission = round($amountPerRecipient * $percent / 100, 2);
                 $fee = $this->calculateFee($transfertType->id, $amountPerRecipient);
+
+                $settingModel = new SettingModel();
+                $promotionPercent = $settingModel->getInternalTransferFeePromotionPercent();
+                if ($promotionPercent > 0) {
+                    $fee = round($fee * (1 - $promotionPercent / 100), 2);
+                }
+
                 $amountDeducted = $amountPerRecipient + $fee;
+
 
                 $totalFeeAll += $fee;
                 $totalCommissionAll += $commission;
