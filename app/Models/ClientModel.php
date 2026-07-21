@@ -9,7 +9,7 @@ class ClientModel extends Model
     protected $table = 'clients';
     protected $primaryKey = 'id';
     protected $allowedFields = [
-        'phone', 'name', 'balance', 'is_active'
+        'phone', 'name', 'balance','savings_balance','savings_percent', 'is_active'
     ];
     protected $returnType = 'object';
     protected $useTimestamps = true;
@@ -20,6 +20,28 @@ class ClientModel extends Model
     public function findByPhone(string $phone)
     {
         return $this->where('phone', $phone)->first();
+    }
+
+    public function applySavings(int $clientId, float $amount): array
+    {
+        $client = $this->find($clientId);
+        $percent = (float) $client->savings_percent;
+
+        if ($percent <=0 || $percent>= 100) {
+            return ['savings' => 0, 'main' => $amount];
+        }
+        $savingsAmount = round($amount * $percent / 100, 2);
+        $mainAmount = $amount - $savingsAmount;
+
+        $newBalance = $client->balance + $mainAmount;
+        $newSavings = $client->savings_balance + $savingsAmount;
+
+        $this->update($clientId,[
+            'balance' => $newBalance,
+            'savings_balance' => $newSavings,
+        ]);
+
+        return ['savings' => $savingsAmount, 'main' => $mainAmount];
     }
 
     public function getGains()

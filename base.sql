@@ -40,6 +40,8 @@ CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     phone TEXT NOT NULL UNIQUE,
     name TEXT,
+    savings_balance REAL NOT NULL DEFAULT 0,
+    savings_percent REAL NOT NULL DEFAULT 0,
     balance REAL NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -99,11 +101,11 @@ INSERT INTO prefixes (code, label, type) VALUES
 ('034', 'Autre opérateur (Mvola)', 'other'),
 ('038', 'Autre opérateur (Mvola)', 'other');
 
-INSERT INTO clients (phone, name, balance) VALUES
-('0331234567', 'Aina Rakoto', 500000),
-('0379876543', 'Tiana Herizo', 250000),
-('0335556677', 'Kanto Rajaona', 125000),
-('0341122334', 'Tojo Manana', 75000);
+INSERT INTO clients (phone, name, balance, savings_balance, savings_percent) VALUES
+('0331234567', 'Aina Rakoto', 500000, 0,0),
+('0379876543', 'Tiana Herizo', 250000, 0,0),
+('0335556677', 'Kanto Rajaona', 125000, 0,0),
+('0341122334', 'Tojo Manana', 75000, 0,0);
 
 INSERT INTO transactions (client_id, operation_type_id, amount, fee, commission, recipient_phone, is_external, reference, description, direction) VALUES
 (1, 1, 50000, 0, 0, NULL, 0, 'DEP-001', 'test', 'credit'),

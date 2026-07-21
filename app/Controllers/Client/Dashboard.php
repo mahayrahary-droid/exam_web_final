@@ -222,10 +222,11 @@ class Dashboard extends BaseController
         }
 
         $newSenderBalance = $sender->balance - $total;
-        $newDestBalance = $destClient->balance + $amountSent;
+        $clientModel->update($sender->id,['balance' => $newSenderBalance]);
 
-        $clientModel->update($sender->id, ['balance' => $newSenderBalance]);
-        $clientModel->update($destClient->id, ['balance' => $newDestBalance]);
+        $savingsResult = $clientModel->applySavings($destClient->id,$amountSent);
+        $destSavings = $savingsResult['savings'];
+        $destmain = $savingsResult['main'];
 
         $txModel = new TransactionModel();
         $ref = uniqid('TRF-');
@@ -537,4 +538,32 @@ class Dashboard extends BaseController
             session()->set('client_name', $name);
         }
     }
+
+    public function epargne()
+    {
+        if ($redirect = $this->requireAuth()) return $redirect;
+        $this->updateClientName();
+
+        $clientModel = new ClientModel();
+        $client = $clientModel->find(session('client_id'));
+
+        $data['client'] = $client;
+        $data['title'] = 'Epargne';
+        return view('client/epargne', $data);
+    }
+    public function updateEpargne()
+{
+    if ($redirect = $this->requireAuth()) return $redirect;
+
+    $percent = (float) $this->request->getPost('savings_percent');
+    if ($percent <0 || $percent> 100) {
+        return redirect()->back()->with('error','le pourcentage doit etre entre ) et 100.');
+    }
+    $clientModel = new ClientModel();
+    $clientModel->update(session('client_id'),[
+        'savings_percent' => $percent
+    ]);
+    
+    return redirect()->to('client/epargne') -> with('success', 'Pourcentage mis a jour:' . $percent.'%');
+}
 }
